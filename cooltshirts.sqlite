@@ -1,0 +1,94 @@
+--- Inspect the first 10 columns of page_visits table
+SELECT *
+FROM page_visits
+LIMIT 10;
+
+--- Inspect the earliest and latest date of page visit in the page_visits table
+SELECT
+  MIN(timestamp) AS earliest_visit,
+  MAX(timestamp) AS latest_visit
+FROM page_visits;
+
+--- Inspect the number of unique visitors in the page_visits table
+SELECT
+  COUNT(*) AS total_visits,
+  COUNT(DISTINCT(user_id)) AS unique_visitors
+FROM page_visits;
+
+--- Calculate the number of campaigns that CoolTShirts have done
+SELECT
+  COUNT(DISTINCT utm_campaign) AS total_campaigns
+FROM page_visits;
+
+--- Calculate the number of distinct sources that CoolTShirts have used
+SELECT
+  COUNT(DISTINCT utm_source) AS total_sources
+FROM page_visits;
+
+--- Get every combination of campaign and sources that CoolTShirts have used
+SELECT
+  DISTINCT utm_campaign, utm_source
+FROM page_visits;
+
+--- Get every page available on the CoolTShirts website
+SELECT
+  DISTINCT page_name
+FROM page_visits;
+
+--- Calculate the number of first touches by campaign and source
+WITH first_touch AS (
+    SELECT user_id,
+        MIN(timestamp) as first_touch_at
+    FROM page_visits
+    GROUP BY user_id)
+SELECT
+		pv.utm_campaign,
+    pv.utm_source,
+    COUNT(ft.user_id) AS total_first_touches
+FROM first_touch ft
+JOIN page_visits pv
+    ON ft.user_id = pv.user_id
+    AND ft.first_touch_at = pv.timestamp
+GROUP BY utm_campaign, utm_source
+ORDER BY total_first_touches DESC;
+
+---  Calculate the number of last touches by campaign and source
+WITH last_touch AS (
+    SELECT user_id,
+        MAX(timestamp) as last_touch_at
+    FROM page_visits
+    GROUP BY user_id)
+SELECT
+		pv.utm_campaign,
+    pv.utm_source,
+    COUNT(lt.user_id) AS total_last_touches
+FROM last_touch lt
+JOIN page_visits pv
+    ON lt.user_id = pv.user_id
+    AND lt.last_touch_at = pv.timestamp
+GROUP BY utm_campaign, utm_source
+ORDER BY total_last_touches DESC;
+
+--- Calculate the number of visitors who have made a purchase
+SELECT
+  COUNT(DISTINCT user_id) AS purchasing_visitors
+FROM page_visits
+WHERE page_name = '4 - purchase';
+
+---  Calculate the number of purchase last touches by campaign and source
+WITH last_touch AS (
+    SELECT user_id,
+        MAX(timestamp) as last_touch_at
+    FROM page_visits
+    GROUP BY user_id)
+SELECT
+		pv.utm_campaign,
+    pv.utm_source,
+    COUNT(lt.user_id) AS total_last_touches
+FROM last_touch lt
+JOIN page_visits pv
+    ON lt.user_id = pv.user_id
+    AND lt.last_touch_at = pv.timestamp
+WHERE pv.page_name = '4 - purchase'
+GROUP BY utm_campaign, utm_source
+ORDER BY total_last_touches DESC;
